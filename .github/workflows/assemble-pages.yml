@@ -47,7 +47,7 @@ jobs:
           set -euo pipefail
           if [ -d intro-parts ]; then
             cat intro-parts/part*.b64 | tr -d '\n\r' | base64 -d > intro.mp4
-            echo "4a6b2795c7d948f27ad8f61199329fb1a3608691f18b55ffe34f94328aa32484  intro.mp4" | sha256sum -c -
+            echo "7d595aa9daf493ea7e153bdc2183412350051ddd09fde7739675b6d066d334c7  intro.mp4" | sha256sum -c -
             ls -l intro.mp4
           fi
       - name: Commit binary files
