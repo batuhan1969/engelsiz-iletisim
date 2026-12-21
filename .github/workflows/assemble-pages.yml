@@ -42,6 +42,14 @@ jobs:
           fi
           ls -l icons
           file icons/* || true
+      - name: Decode intro.mp4
+        run: |
+          set -euo pipefail
+          if [ -d intro-parts ]; then
+            cat intro-parts/part*.b64 | tr -d '\n\r' | base64 -d > intro.mp4
+            echo "4a6b2795c7d948f27ad8f61199329fb1a3608691f18b55ffe34f94328aa32484  intro.mp4" | sha256sum -c -
+            ls -l intro.mp4
+          fi
       - name: Commit binary files
         run: |
           set -euo pipefail
@@ -49,17 +57,19 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f avatar.glb
           if [ -d icons ]; then git add -f icons; fi
+          if [ -f intro.mp4 ]; then git add -f intro.mp4; fi
           if [ -d avatar-parts ]; then git rm -r -q avatar-parts; fi
           if [ -d icon-parts ]; then git rm -r -q icon-parts; fi
+          if [ -d intro-parts ]; then git rm -r -q intro-parts; fi
           if git diff --cached --quiet; then
             echo "nothing to commit"
           else
-            git commit -m "Add binary files (avatar.glb, PWA icons) for GitHub Pages [skip ci]"
+            git commit -m "Add binary files (avatar.glb, PWA icons, intro.mp4) for GitHub Pages [skip ci]"
             git push origin HEAD:gh-pages
           fi
       - name: Enable GitHub Pages (branch gh-pages, root)
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: $\{{ secrets.GITHUB_TOKEN }}
         run: |
           set -uo pipefail
           if gh api "repos/$GITHUB_REPOSITORY/pages" ; then
