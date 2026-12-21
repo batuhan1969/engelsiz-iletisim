@@ -1,0 +1,55 @@
+name: Assemble avatar and publish GitHub Pages
+
+on:
+  push:
+    branches: [gh-pages]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: gh-pages-assemble
+  cancel-in-progress: false
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - name: Decode avatar.glb
+        run: |
+          set -euo pipefail
+          if [ -d avatar-parts ]; then
+            cat avatar-parts/part*.b64 | tr -d '\n\r' | base64 -d | gzip -d > avatar.glb
+          fi
+          echo "31439cc12ebca4ec0f1dadab0c511cf8c86cf10071b162e5d0bf0b06a49ebe2d  avatar.glb" | sha256sum -c -
+          head -c 4 avatar.glb | grep -q glTF
+          ls -l avatar.glb
+      - name: Commit binary avatar
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f avatar.glb
+          if [ -d avatar-parts ]; then git rm -r -q avatar-parts; fi
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "Add binary avatar.glb for GitHub Pages [skip ci]"
+            git push origin HEAD:gh-pages
+          fi
+      - name: Enable GitHub Pages (branch gh-pages, root)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          if gh api "repos/$GITHUB_REPOSITORY/pages" ; then
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/pages" -f "source[branch]=gh-pages" -f "source[path]=/" && echo "pages updated"
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/pages" -f "source[branch]=gh-pages" -f "source[path]=/" && echo "pages enabled"
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/pages" || true
