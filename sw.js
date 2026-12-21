@@ -1,4 +1,4 @@
-const CACHE = 'engelsiz-iletisim-v1'
+const CACHE = 'engelsiz-iletisim-v2'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
